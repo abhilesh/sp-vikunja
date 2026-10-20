@@ -123,7 +123,7 @@ it('does not patch for empty or undefined completion changes', async () => {
   expect(patchSpy).not.toHaveBeenCalled();
 });
 
-it('rejects unrelated field changes and never sends them', async () => {
+it('rejects unsupported field changes and never sends them', async () => {
   const { http, patchSpy } = createHttpStub();
   const definition = buildVikunjaIssueProviderDefinition({
     getSecret: vi.fn(async () => 'synthetic-token')
@@ -131,7 +131,7 @@ it('rejects unrelated field changes and never sends them', async () => {
 
   await expect(
     definition.updateIssue?.('42', { labels: ['Wrong field'] }, { baseUrl: 'https://vikunja.example/' }, http),
-  ).rejects.toThrowError(/completion state/i);
+  ).rejects.toThrowError(/does not support/i);
   await expect(
     definition.updateIssue?.(
       '42',
@@ -139,7 +139,7 @@ it('rejects unrelated field changes and never sends them', async () => {
       { baseUrl: 'https://vikunja.example/' },
       http,
     ),
-  ).rejects.toThrowError(/completion state/i);
+  ).rejects.toThrowError(/does not support/i);
 
   expect(patchSpy).not.toHaveBeenCalled();
 });

@@ -1,8 +1,8 @@
 {
   "id": "vikunja-super-productivity-plugin",
   "name": "Vikunja",
-  "version": "0.2.0",
-  "description": "Super Productivity issue provider for Vikunja",
+  "version": "0.2.1",
+  "description": "Two-way sync of title, description, completion and due date; pulls Vikunja projects, subtasks and labels. Requires Vikunja 2.4.0 or newer.",
   "manifestVersion": 1,
   "minSupVersion": "19.2.0",
   "type": "issueProvider",

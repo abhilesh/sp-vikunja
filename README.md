@@ -28,14 +28,16 @@ Vikunja.
 - Super Productivity 19.2.0 or newer. Super Productivity 19.2 added the
   native fix that starts issue-provider polling when a plugin registers after
   application startup.
-- A Vikunja server with REST API v2 enabled.
+- Vikunja 2.4.0 or newer, which provides the REST API v2 used by this plugin.
 - A Vikunja API token that can access the projects and tasks you want to use.
 
 Use an HTTPS Vikunja URL for normal use. Community ZIP installations cannot
 rely on the manifest's `allowPrivateNetwork` setting, so Vikunja instances on
 `localhost` or private LAN addresses may be blocked by the host. Use a
 publicly reachable HTTPS endpoint or a reverse proxy that is allowed by the
-Super Productivity host.
+Super Productivity host. If Vikunja is only reachable on a private LAN, use
+Super Productivity's built-in CalDAV integration for Vikunja instead; a
+community ZIP plugin cannot bypass the host's private-network restriction.
 
 ### Vikunja API token permissions
 
@@ -81,7 +83,7 @@ npm run package
 The installable archive is:
 
 ```text
-dist/vikunja-super-productivity-plugin-0.2.0.zip
+dist/vikunja-super-productivity-plugin-0.2.1.zip
 ```
 
 The ZIP contains `manifest.json`, `icon.svg`, and `plugin.js` at its root.
@@ -89,7 +91,7 @@ The ZIP contains `manifest.json`, `icon.svg`, and `plugin.js` at its root.
 ### Install in Super Productivity
 
 1. Open `Settings → Plugins → Choose Plugin File`.
-2. Select `vikunja-super-productivity-plugin-0.2.0.zip`.
+2. Select `vikunja-super-productivity-plugin-0.2.1.zip`.
 3. Enable the Vikunja issue provider if it is not enabled automatically.
 4. Configure the provider using the steps below.
 
@@ -116,6 +118,11 @@ The ZIP contains `manifest.json`, `icon.svg`, and `plugin.js` at its root.
 9. Enable `Poll imported for changes and notify` and select an appropriate
    `Polling trigger`. `always` is the most predictable option for an initial
    import.
+
+Task links and project/hierarchy mappings are stored in browser `localStorage`
+on each device. They are not synchronized by Super Productivity Sync. When
+setting up a second device, enter the token again and allow the plugin to
+rebuild its local project and hierarchy mappings.
 
 ## Usage
 

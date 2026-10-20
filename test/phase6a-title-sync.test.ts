@@ -132,7 +132,7 @@ it('does not patch when title changes are empty or undefined', async () => {
   expect(patchSpy).not.toHaveBeenCalled();
 });
 
-it('rejects unrelated title changes before any HTTP request is sent', async () => {
+it('merges title and completion changes into one HTTP request', async () => {
   const { http, patchSpy } = createHttpStub();
   const definition = buildVikunjaIssueProviderDefinition({
     getSecret: vi.fn(async () => 'synthetic-token')
@@ -145,9 +145,13 @@ it('rejects unrelated title changes before any HTTP request is sent', async () =
       { baseUrl: 'https://vikunja.example/' },
       http,
     ),
-  ).rejects.toThrowError(/title/i);
+  ).resolves.toBeUndefined();
 
-  expect(patchSpy).not.toHaveBeenCalled();
+  expect(patchSpy).toHaveBeenCalledWith(
+    'https://vikunja.example/api/v2/tasks/42',
+    { title: 'Renamed title', done: true },
+    expect.any(Object),
+  );
 });
 
 it('does not create another write for repeated empty title updates', async () => {

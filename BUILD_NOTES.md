@@ -10,17 +10,17 @@ instructions are available in [README.md](README.md).
 | --- | --- |
 | Plugin ID | `vikunja-super-productivity-plugin` |
 | Display name | `Vikunja` |
-| Current version | `0.2.0` |
+| Current version | `0.2.1` |
 | Minimum Super Productivity version | `19.2.0` |
 | Plugin type | `issueProvider` |
 | License | MIT |
-| Release tag | [`v0.2.0`](https://github.com/abhilesh/sp-vikunja/releases/tag/v0.2.0) |
+| Release tag | [`v0.2.1`](https://github.com/abhilesh/sp-vikunja/releases/tag/v0.2.1) |
 | Source repository | [`abhilesh/sp-vikunja`](https://github.com/abhilesh/sp-vikunja) |
 
 The installable artifact is:
 
 ```text
-dist/vikunja-super-productivity-plugin-0.2.0.zip
+dist/vikunja-super-productivity-plugin-0.2.1.zip
 ```
 
 ## Artifact and runtime model
@@ -49,6 +49,7 @@ Requirements:
 
 - Node.js and npm
 - The standard `zip` command
+- Vikunja 2.4.0 or newer for the REST API v2 used by the plugin
 
 From a clean checkout:
 
@@ -63,7 +64,7 @@ npm run package
 The package command creates:
 
 ```text
-dist/vikunja-super-productivity-plugin-0.2.0.zip
+dist/vikunja-super-productivity-plugin-0.2.1.zip
 ```
 
 ## Installation and configuration
@@ -92,12 +93,16 @@ Use a least-privilege Vikunja API token and prefer HTTPS. For ZIP-installed
 community plugins, Super Productivity hosts may ignore the manifest's
 `allowPrivateNetwork` setting. A Vikunja server on `localhost` or a private LAN
 address may therefore be blocked. Use a publicly reachable HTTPS endpoint or a
-reverse proxy permitted by the host.
+reverse proxy permitted by the host. If the server is only reachable on a
+private LAN, users should use Super Productivity's built-in CalDAV integration
+for Vikunja instead.
 
 The plugin does not log authorization headers or API tokens. Local task-to-
-Vikunja mappings are kept in browser storage and are scoped by provider/server
-identity. Changing the configured base URL creates a distinct provider
-identity; existing links are not silently rebound to another server.
+Vikunja mappings and project/hierarchy mappings are kept in browser storage on
+each device and are scoped by provider/server identity. They are not included
+in Super Productivity Sync; a second device rebuilds its own mappings.
+Changing the configured base URL creates a distinct provider identity; existing
+links are not silently rebound to another server.
 
 ## Supported behavior
 
@@ -182,40 +187,55 @@ dist/                         Ignored local build output
 
 ## Automated verification
 
-The v0.2.0 source and package were verified with the following checks:
+The v0.2.1 source and package were verified with the following checks:
 
 | Check | Result |
 | --- | --- |
-| `npm test` | Passed: 18 test files, 156 tests |
+| `npm test` | Passed: 18 test files, 157 tests |
 | `npm run typecheck` | Passed for production and test TypeScript projects |
 | `npm run build` | Passed; browser bundle generated with esbuild |
 | `npm run package` | Passed; versioned ZIP generated |
 | ZIP root-content validation | Passed: exactly `manifest.json`, `icon.svg`, and `plugin.js` |
-| ZIP manifest validation | Passed: version `0.2.0`, minimum host `19.2.0`, five-minute polling, expected permissions |
+| ZIP manifest validation | Passed: version `0.2.1`, minimum host `19.2.0`, five-minute polling, expected permissions |
 | `git diff --check` | Passed: no whitespace errors in the release diff |
 
-The automated suite covers authentication, field mapping, polling contracts,
-project mirroring, hierarchy updates, recurrence metadata, reopened archived
-tasks, duplicate-prevention logic, retry/reconciliation behavior, and safety
-boundaries. Automated tests use synthetic HTTP and host API implementations.
+The automated suite covers authentication, field mapping including host-facing
+label titles, polling contracts, project mirroring, hierarchy updates,
+recurrence metadata, reopened archived tasks, duplicate-prevention logic,
+multi-field push updates, retry/reconciliation behavior, and safety boundaries.
+Automated tests use synthetic HTTP and host API implementations.
 
 ## Live validation status
 
-The packaged v0.2.0 ZIP was installed and tested in a disposable Super
+The v0.2.0 package was previously installed and tested in a disposable Super
 Productivity 19.2.0 profile against a disposable Vikunja instance exposed over
-public HTTPS. Super Productivity Sync was disabled.
+public HTTPS. Super Productivity Sync was disabled. That run is historical
+evidence only.
 
-The live run passed the following checks:
+The packaged v0.2.1 ZIP was then installed in a fresh disposable Super
+Productivity 19.2.0D profile, again against disposable Vikunja data over public
+HTTPS, with Super Productivity Sync disabled. The v0.2.1 run passed:
 
 - token setup and HTTPS connectivity;
 - import through the packaged ZIP;
-- Super Productivity-to-Vikunja completion updates;
+- Super Productivity-to-Vikunja title and completion updates;
 - automatic polling after a Super Productivity restart without resaving the
   provider configuration;
 - project mirroring with one local mirror and no duplicate project;
 - parent/child task nesting;
-- Vikunja-owned recurrence, including reopening the task and importing its next
-  due date during the unattended background poll.
+- label pull using the Vikunja label title rather than its numeric ID.
+
+The v0.2.1 live check used Super Productivity's separate `deadlineDay` field
+(`Set deadline`), while the plugin maps the planned due fields `dueDay` and
+`dueWithTime` to Vikunja's `due_date`. The remote task therefore correctly
+remained undated; this check does not indicate a failure in the plugin's due
+date mapper. Automated coverage verifies date-only and date-time due updates,
+including mixed multi-field patches. Syncing Super Productivity deadlines to
+Vikunja would be a separate feature and is not currently advertised.
+
+Vikunja-owned recurrence, including reopening a task and importing its next due
+date during an unattended background poll, remains historical v0.2.0 evidence;
+it was not repeated in the v0.2.1 run.
 
 For background polling, the host must be configured with a default Super
 Productivity staging project and `Always (in background)` as the polling

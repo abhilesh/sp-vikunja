@@ -138,8 +138,10 @@ function toOptionalLastUpdated(updated: string | undefined): number | undefined 
   return Number.isFinite(parsed) && parsed >= 0 ? parsed : undefined;
 }
 
-function toOptionalLabelIds(labels: VikunjaRawTask['labels']): string[] | undefined {
-  return labels?.map((label) => String(label.id));
+function toOptionalLabelTitles(labels: VikunjaRawTask['labels']): string[] | undefined {
+  // Super Productivity resolves pull-only tag values by tag title, not by
+  // Vikunja's numeric label ID.
+  return labels?.map((label) => label.title);
 }
 
 function toRelationTaskIds(
@@ -167,7 +169,7 @@ function toMappedFields(
     state: toIssueStateFromTaskDone(task.done ?? false),
     status: mapTaskStatus(task),
     labels: task.labels?.map((label) => label.title),
-    labelIds: toOptionalLabelIds(task.labels),
+    labelIds: toOptionalLabelTitles(task.labels),
     projectId: toOptionalProjectId(task.project_id),
     priority: task.priority,
     lastUpdated: toOptionalLastUpdated(task.updated)

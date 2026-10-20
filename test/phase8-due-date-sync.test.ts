@@ -69,7 +69,7 @@ it.each([
   );
 });
 
-it('rejects malformed dates and mixed due-date updates before HTTP', async () => {
+it('rejects malformed dates and gives dueWithTime precedence over dueDay', async () => {
   const { http, patchSpy } = createHttpStub();
   const definition = buildVikunjaIssueProviderDefinition(secretApi);
 
@@ -77,9 +77,64 @@ it('rejects malformed dates and mixed due-date updates before HTTP', async () =>
     definition.updateIssue?.('42', { dueDay: '27/08/2026' }, { baseUrl: 'https://vikunja.example/' }, http),
   ).rejects.toThrowError(/date/i);
   await expect(
-    definition.updateIssue?.('42', { dueDay: '2026-08-27', dueWithTime: '2026-08-27T00:00:00Z' }, { baseUrl: 'https://vikunja.example/' }, http),
-  ).rejects.toThrowError(/due/i);
-  expect(patchSpy).not.toHaveBeenCalled();
+    definition.updateIssue?.('42', { dueDay: '2026-08-27', dueWithTime: '2026-08-27T09:30:00Z' }, { baseUrl: 'https://vikunja.example/' }, http),
+  ).resolves.toBeUndefined();
+  expect(patchSpy).toHaveBeenCalledWith(
+    'https://vikunja.example/api/v2/tasks/42',
+    { due_date: '2026-08-27T09:30:00.000Z' },
+    expect.any(Object),
+  );
+});
+
+it('uses dueDay when the host sends a date-only due date with null dueWithTime', async () => {
+  const { http, patchSpy } = createHttpStub();
+  const definition = buildVikunjaIssueProviderDefinition(secretApi);
+
+  await expect(
+    definition.updateIssue?.(
+      '42',
+      { dueDay: '2026-08-27', dueWithTime: null },
+      { baseUrl: 'https://vikunja.example/' },
+      http,
+    ),
+  ).resolves.toBeUndefined();
+
+  expect(patchSpy).toHaveBeenCalledWith(
+    'https://vikunja.example/api/v2/tasks/42',
+    { due_date: '2026-08-27T00:00:00.000Z' },
+    expect.any(Object),
+  );
+});
+
+it('merges title, description, completion, and due-date changes into one patch', async () => {
+  const { http, patchSpy } = createHttpStub();
+  const definition = buildVikunjaIssueProviderDefinition(secretApi);
+
+  await expect(
+    definition.updateIssue?.(
+      '42',
+      {
+        title: 'Updated task',
+        description: 'Updated description',
+        state: 'done',
+        dueDay: '2026-08-27',
+        dueWithTime: '2026-08-27T09:30:00Z'
+      },
+      { baseUrl: 'https://vikunja.example/' },
+      http,
+    ),
+  ).resolves.toBeUndefined();
+
+  expect(patchSpy).toHaveBeenCalledWith(
+    'https://vikunja.example/api/v2/tasks/42',
+    {
+      title: 'Updated task',
+      description: 'Updated description',
+      done: true,
+      due_date: '2026-08-27T09:30:00.000Z'
+    },
+    expect.any(Object),
+  );
 });
 
 it('accepts Super Productivity timestamp numbers when updating Vikunja', async () => {

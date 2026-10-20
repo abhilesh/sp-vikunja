@@ -3,7 +3,7 @@ import { expect, it } from 'vitest';
 import { buildVikunjaIssueProviderDefinition } from '../src/plugin.js';
 import { mapRawTaskToIssueSummary } from '../src/vikunja/mapper.js';
 
-it('maps multiple labels with stable remote IDs while preserving duplicate names', () => {
+it('maps multiple labels to host tag titles while preserving duplicate names', () => {
   const issue = mapRawTaskToIssueSummary({
     id: 42,
     title: 'Labelled',
@@ -15,7 +15,7 @@ it('maps multiple labels with stable remote IDs while preserving duplicate names
   });
 
   expect(issue.labels).toEqual(['urgent', 'urgent', 'review']);
-  expect(issue.labelIds).toEqual(['5', '9', '12']);
+  expect(issue.labelIds).toEqual(['urgent', 'urgent', 'review']);
 });
 
 it('maps no labels as an empty remote tag identity set', () => {

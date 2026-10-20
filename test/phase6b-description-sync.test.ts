@@ -85,7 +85,7 @@ it('allows clearing notes with an empty description', async () => {
   );
 });
 
-it('rejects mixed or unsupported description updates before HTTP', async () => {
+it('merges description and title changes while rejecting invalid values', async () => {
   const { http, patchSpy } = createHttpStub();
   const definition = buildVikunjaIssueProviderDefinition({
     getSecret: vi.fn(async () => 'synthetic-token')
@@ -93,10 +93,14 @@ it('rejects mixed or unsupported description updates before HTTP', async () => {
 
   await expect(
     definition.updateIssue?.('42', { description: markdownDescription, title: 'also changed' }, { baseUrl: 'https://vikunja.example/' }, http),
-  ).rejects.toThrowError(/description|title/i);
+  ).resolves.toBeUndefined();
   await expect(
     definition.updateIssue?.('42', { description: 42 }, { baseUrl: 'https://vikunja.example/' }, http),
   ).rejects.toThrowError(/description/i);
 
-  expect(patchSpy).not.toHaveBeenCalled();
+  expect(patchSpy).toHaveBeenCalledWith(
+    'https://vikunja.example/api/v2/tasks/42',
+    { title: 'also changed', description: markdownDescription },
+    expect.any(Object),
+  );
 });

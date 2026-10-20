@@ -364,19 +364,12 @@ export type VikunjaLogSink = (event: VikunjaLogEvent) => void;
 
 export type VikunjaIssueState = 'done' | 'open';
 
-export type VikunjaTaskUpdatePatch =
-  | {
-      done: boolean;
-    }
-  | {
-      title: string;
-    }
-  | {
-      description: string;
-    }
-  | {
-      due_date: string;
-    };
+export interface VikunjaTaskUpdatePatch {
+  done?: boolean;
+  title?: string;
+  description?: string;
+  due_date?: string;
+}
 
 export interface VikunjaTaskCreatePayload {
   title: string;

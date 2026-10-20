@@ -29,6 +29,7 @@ import type {
   VikunjaTaskSummary,
   PluginBatchTaskUpdate,
   PluginTaskStateUpdates,
+  VikunjaTaskUpdatePatch,
 } from './vikunja/types.js';
 import { findReopenedVikunjaTasks } from './vikunja/reopened-tasks.js';
 
@@ -990,55 +991,49 @@ function getDefinedUpdateKeys(changes: Record<string, unknown>): string[] {
   return getOwnKeys(changes).filter((key) => changes[key] !== undefined);
 }
 
-function parseUpdatePatch(changes: Record<string, unknown>):
-  { done: boolean } | { title: string } | { description: string } | { due_date: string } | null {
+function parseUpdatePatch(changes: Record<string, unknown>): VikunjaTaskUpdatePatch | null {
   const keys = getDefinedUpdateKeys(changes);
 
   if (keys.length === 0) {
     return null;
   }
 
-  if (keys.length !== 1) {
-    throw new Error('Vikunja updateIssue only supports one title, description, completion state, or due-date field at a time.');
+  const supportedKeys = new Set(['title', 'state', 'description', 'dueDay', 'dueWithTime']);
+  const unsupportedKeys = keys.filter((key) => !supportedKeys.has(key));
+
+  if (unsupportedKeys.length > 0) {
+    throw new Error(`Vikunja updateIssue does not support: ${unsupportedKeys.join(', ')}.`);
   }
 
-  const [key] = keys;
+  const patch: VikunjaTaskUpdatePatch = {};
 
-  if (key === 'title') {
-    return {
-      title: parseIssueTitle(changes.title)
-    };
+  if (keys.includes('title')) {
+    patch.title = parseIssueTitle(changes.title);
   }
 
-  if (key === 'state') {
-    return {
-      done: toTaskDoneFromIssueState(parseIssueCompletionState(changes.state))
-    };
+  if (keys.includes('state')) {
+    patch.done = toTaskDoneFromIssueState(parseIssueCompletionState(changes.state));
   }
 
-  if (key === 'description') {
-    return {
-      description: parseIssueDescription(changes.description)
-    };
+  if (keys.includes('description')) {
+    patch.description = parseIssueDescription(changes.description);
   }
 
-  if (key === 'dueDay') {
-    return {
-      due_date: changes.dueDay === null
-        ? VIKUNJA_EMPTY_DUE_DATE
-        : toVikunjaDueDateFromDay(changes.dueDay)
-    };
+  // The host may send both date fields for one edit. A date-only due date is
+  // represented as dueDay plus a null dueWithTime, so null must not override a
+  // real calendar day. A non-null timestamp is more precise and wins when it
+  // is present; only two null values clear the remote due date.
+  const hasDueDay = keys.includes('dueDay');
+  const hasDueWithTime = keys.includes('dueWithTime');
+  if (hasDueWithTime && changes.dueWithTime !== null) {
+    patch.due_date = toVikunjaDueDateFromTime(changes.dueWithTime);
+  } else if (hasDueDay && changes.dueDay !== null) {
+    patch.due_date = toVikunjaDueDateFromDay(changes.dueDay);
+  } else if (hasDueDay || hasDueWithTime) {
+    patch.due_date = VIKUNJA_EMPTY_DUE_DATE;
   }
 
-  if (key === 'dueWithTime') {
-    return {
-      due_date: changes.dueWithTime === null
-        ? VIKUNJA_EMPTY_DUE_DATE
-        : toVikunjaDueDateFromTime(changes.dueWithTime)
-    };
-  }
-
-  throw new Error('Vikunja updateIssue only supports title, description, completion state, or due-date fields.');
+  return patch;
 }
 
 function buildCreatePayload(taskOrTitle: string | IssueProviderCreateInput): {
