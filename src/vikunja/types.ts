@@ -172,7 +172,12 @@ export interface IssueProviderDefinition {
     title: string,
     config: Record<string, unknown>,
     http: IssueProviderHttp,
+    ctx?: { taskId?: string; remoteProjectId?: string },
   ): Promise<IssueProviderCreateResult>;
+  resolveAutoCreateProjectId?(
+    localProjectId: string,
+    config: Record<string, unknown>,
+  ): string | undefined;
   deleteIssue?(
     id: string,
     config: Record<string, unknown>,

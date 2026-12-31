@@ -577,6 +577,19 @@ function getStoredVikunjaTaskProjectId(remoteTaskId: string): string | undefined
   return localProjectIds.size === 1 ? [...localProjectIds][0] : undefined;
 }
 
+function getStoredVikunjaRemoteProjectId(
+  baseUrl: string,
+  localProjectId: string,
+): string | undefined {
+  if (!baseUrl || !localProjectId) {
+    return undefined;
+  }
+  const matches = [...loadVikunjaProjectMappings(baseUrl)]
+    .filter(([, localId]) => localId === localProjectId)
+    .map(([remoteId]) => String(remoteId));
+  return matches.length === 1 ? matches[0] : undefined;
+}
+
 function getStoredVikunjaLocalProjectId(remoteProjectId: string): string | undefined {
   const localProjectIds = new Set<string>();
 
@@ -1611,12 +1624,22 @@ export function buildVikunjaIssueProviderDefinition(
       const client = createAuthenticatedClient(config, http, secretApi);
       await client.updateTask(taskId, patch);
     },
+    resolveAutoCreateProjectId(
+      localProjectId: string,
+      config: Record<string, unknown>
+    ): string | undefined {
+      const baseUrl = typeof config.baseUrl === 'string' ? config.baseUrl : '';
+      return getStoredVikunjaRemoteProjectId(baseUrl, localProjectId);
+    },
     async createIssue(
       titleOrTask: string | IssueProviderCreateInput,
       config,
       http,
+      ctx?: { taskId?: string; remoteProjectId?: string }
     ): Promise<IssueProviderCreateResult> {
-      const projectId = parseDefaultProjectId(config);
+      const projectId = ctx?.remoteProjectId
+        ? parseDefaultProjectId({ ...config, defaultProjectId: ctx.remoteProjectId })
+        : parseDefaultProjectId(config);
       const payload = buildCreatePayload(titleOrTask);
       const client = createAuthenticatedClient(config, http, secretApi);
 
