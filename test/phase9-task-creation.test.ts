@@ -100,3 +100,48 @@ it('client createTask posts to the project task endpoint and decodes the respons
     expect.objectContaining({ responseType: 'json' }),
   );
 });
+
+it('resolves auto-create project from a mirrored local project and creates there', async () => {
+  const storage = new Map<string, string>();
+  vi.stubGlobal('localStorage', {
+    getItem: (key: string) => storage.get(key) ?? null,
+    setItem: (key: string, value: string) => storage.set(key, value)
+  });
+  storage.set(
+    'vikunja-super-productivity-plugin.local-project-mappings',
+    JSON.stringify({
+      'https://vikunja.example': {
+        '13': 'local-egna',
+        '14': 'local-jobblistan'
+      }
+    }),
+  );
+
+  const { http, postSpy } = createHttpStub();
+  const definition = buildVikunjaIssueProviderDefinition(secretApi);
+
+  expect(
+    definition.resolveAutoCreateProjectId?.('local-jobblistan', {
+      baseUrl: 'https://vikunja.example/'
+    }),
+  ).toBe('14');
+  expect(
+    definition.resolveAutoCreateProjectId?.('local-unmapped', {
+      baseUrl: 'https://vikunja.example/'
+    }),
+  ).toBeUndefined();
+
+  await definition.createIssue?.(
+    'Task from mirror',
+    { baseUrl: 'https://vikunja.example/', defaultProjectId: '2' },
+    http,
+    { taskId: 'task-1', remoteProjectId: '14' },
+  );
+
+  expect(postSpy).toHaveBeenCalledWith(
+    'https://vikunja.example/api/v2/projects/14/tasks?format=markdown',
+    { title: 'Task from mirror' },
+    expect.objectContaining({ responseType: 'json' }),
+  );
+  vi.unstubAllGlobals();
+});
